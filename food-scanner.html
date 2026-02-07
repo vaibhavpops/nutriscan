@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<title>NutriScan — AI Food Scanner</title>
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,500;0,9..40,700&family=Playfair+Display:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #141414;
+    --surface-2: #1e1e1e;
+    --surface-3: #282828;
+    --accent: #E8FF47;
+    --accent-dim: #E8FF4730;
+    --text: #f0f0f0;
+    --text-dim: #888;
+    --text-mid: #bbb;
+    --danger: #ff6b6b;
+    --success: #47ffb2;
+    --orange: #ff9547;
+    --blue: #47b8ff;
+    --radius: 20px;
+    --radius-sm: 12px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── App Shell ── */
+  .app {
+    max-width: 430px;
+    margin: 0 auto;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  /* ── Header ── */
+  .header {
+    padding: 16px 20px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--bg);
+  }
+
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  .logo span { color: var(--accent); }
+
+  .header-actions { display: flex; gap: 8px; }
+
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    border: none;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .icon-btn:active { transform: scale(0.92); background: var(--surface-3); }
+
+  /* ── Screens ── */
+  .screen { display: none; flex: 1; flex-direction: column; }
+  .screen.active { display: flex; }
+
+  /* ── Home Screen ── */
+  .home-content { flex: 1; padding: 8px 20px 100px; overflow-y: auto; }
+
+  .daily-summary {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .daily-summary::after {
+    content: '';
+    position: absolute;
+    top: -30px;
+    right: -30px;
+    width: 120px;
+    height: 120px;
+    background: var(--accent);
+    opacity: 0.06;
+    border-radius: 50%;
+  }
+
+  .daily-label {
+    font-size: 13px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+
+  .daily-calories {
+    font-family: 'Playfair Display', serif;
+    font-size: 48px;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .daily-calories span { font-size: 20px; color: var(--text-dim); font-family: 'DM Sans', sans-serif; font-weight: 300; }
+
+  .daily-subtitle { color: var(--text-dim); font-size: 14px; }
+
+  .macro-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  .macro-pill {
+    flex: 1;
+    background: rgba(255,255,255,0.06);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    text-align: center;
+  }
+
+  .macro-pill .value { font-size: 20px; font-weight: 700; }
+  .macro-pill .label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+  .macro-pill.protein .value { color: var(--blue); }
+  .macro-pill.carbs .value { color: var(--orange); }
+  .macro-pill.fat .value { color: var(--danger); }
+
+  /* ── Meal History ── */
+  .section-title {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+    font-weight: 500;
+    margin-bottom: 12px;
+  }
+
+  .meal-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .meal-card {
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: all 0.2s;
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
+
+  .meal-card:active { transform: scale(0.98); border-color: var(--surface-3); }
+
+  .meal-thumb {
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    object-fit: cover;
+    background: var(--surface-2);
+    flex-shrink: 0;
+  }
+
+  .meal-info { flex: 1; min-width: 0; }
+  .meal-name { font-weight: 500; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meal-meta { font-size: 13px; color: var(--text-dim); margin-top: 2px; }
+  .meal-cal { font-weight: 700; font-size: 16px; color: var(--accent); white-space: nowrap; }
+
+  .empty-state {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--text-dim);
+  }
+
+  .empty-state svg { margin-bottom: 16px; opacity: 0.3; }
+  .empty-state p { font-size: 15px; line-height: 1.5; }
+
+  /* ── Camera / Capture Screen ── */
+  .camera-screen { background: #000; position: relative; }
+
+  .camera-back {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    z-index: 20;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(10px);
+    border: none;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .camera-viewfinder {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  #videoEl {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .viewfinder-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .scan-frame {
+    width: 260px;
+    height: 260px;
+    border: 2px solid rgba(232, 255, 71, 0.4);
+    border-radius: 24px;
+    position: relative;
+  }
+
+  .scan-frame::before {
+    content: 'Place food in frame';
+    position: absolute;
+    bottom: -36px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 13px;
+    color: rgba(255,255,255,0.5);
+    white-space: nowrap;
+  }
+
+  .camera-controls {
+    padding: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 32px;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(20px);
+  }
+
+  .shutter-btn {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 4px solid rgba(255,255,255,0.3);
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+  }
+
+  .shutter-btn:active { transform: scale(0.9); }
+
+  .shutter-btn::after {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    border: 2px solid rgba(0,0,0,0.2);
+  }
+
+  .gallery-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: none;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  #fileInput { display: none; }
+
+  /* ── Analysis Screen ── */
+  .analysis-screen { padding: 0 20px 100px; overflow-y: auto; }
+
+  .analysis-header {
+    padding: 16px 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .analysis-back {
+    background: none;
+    border: none;
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 15px;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .captured-img {
+    width: 100%;
+    aspect-ratio: 4/3;
+    object-fit: cover;
+    border-radius: var(--radius);
+    margin-bottom: 20px;
+    background: var(--surface);
+  }
+
+  /* Loading */
+  .loading-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 0;
+    gap: 16px;
+  }
+
+  .loading-ring {
+    width: 48px;
+    height: 48px;
+    border: 3px solid var(--surface-3);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading-text { color: var(--text-dim); font-size: 14px; }
+
+  .loading-dots::after {
+    content: '';
+    animation: dots 1.5s steps(4,end) infinite;
+  }
+
+  @keyframes dots {
+    0% { content: ''; }
+    25% { content: '.'; }
+    50% { content: '..'; }
+    75% { content: '...'; }
+  }
+
+  /* Results */
+  .results-container { animation: fadeUp 0.4s ease; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .food-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    font-weight: 800;
+    margin-bottom: 4px;
+  }
+
+  .food-portion { color: var(--text-dim); font-size: 14px; margin-bottom: 20px; }
+
+  .calorie-display {
+    background: linear-gradient(135deg, var(--accent) 0%, #c4d63a 100%);
+    border-radius: var(--radius);
+    padding: 28px;
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  .calorie-display .number {
+    font-family: 'Playfair Display', serif;
+    font-size: 56px;
+    font-weight: 800;
+    color: #0a0a0a;
+    line-height: 1;
+  }
+
+  .calorie-display .unit {
+    font-size: 16px;
+    color: rgba(10,10,10,0.6);
+    font-weight: 500;
+  }
+
+  .macros-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .macro-card {
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    text-align: center;
+  }
+
+  .macro-card .macro-val { font-size: 24px; font-weight: 700; }
+  .macro-card .macro-label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+  .macro-card.p .macro-val { color: var(--blue); }
+  .macro-card.c .macro-val { color: var(--orange); }
+  .macro-card.f .macro-val { color: var(--danger); }
+
+  .breakdown {
+    background: var(--surface);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+
+  .breakdown-title {
+    padding: 16px 16px 0;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+    font-weight: 500;
+  }
+
+  .breakdown-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--surface-2);
+  }
+
+  .breakdown-item:last-child { border-bottom: none; }
+  .breakdown-item .name { font-size: 14px; }
+  .breakdown-item .cals { font-size: 14px; color: var(--text-mid); font-weight: 500; }
+
+  .disclaimer {
+    font-size: 12px;
+    color: var(--text-dim);
+    text-align: center;
+    padding: 16px;
+    line-height: 1.5;
+    opacity: 0.6;
+  }
+
+  .save-btn {
+    width: 100%;
+    padding: 16px;
+    background: var(--accent);
+    color: #0a0a0a;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 16px;
+    font-weight: 700;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 12px;
+  }
+
+  .save-btn:active { transform: scale(0.98); opacity: 0.9; }
+
+  /* Error */
+  .error-box {
+    background: rgba(255,107,107,0.1);
+    border: 1px solid rgba(255,107,107,0.2);
+    border-radius: var(--radius-sm);
+    padding: 20px;
+    text-align: center;
+    color: var(--danger);
+  }
+
+  .error-box p { margin-top: 8px; font-size: 14px; color: var(--text-dim); }
+
+  .retry-btn {
+    margin-top: 16px;
+    padding: 10px 24px;
+    background: var(--surface-2);
+    border: 1px solid var(--surface-3);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  /* ── FAB ── */
+  .fab {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: none;
+    color: #0a0a0a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 24px rgba(232,255,71,0.3);
+    transition: all 0.2s;
+    z-index: 50;
+  }
+
+  .fab:active { transform: translateX(-50%) scale(0.9); }
+
+  /* ── Settings Panel ── */
+  .settings-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(6px);
+    z-index: 200;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .settings-overlay.open { display: flex; }
+
+  .settings-panel {
+    background: var(--surface);
+    border-radius: var(--radius) var(--radius) 0 0;
+    padding: 24px 20px 40px;
+    width: 100%;
+    max-width: 430px;
+    animation: slideUp 0.3s ease;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+
+  .settings-handle {
+    width: 36px;
+    height: 4px;
+    background: var(--surface-3);
+    border-radius: 2px;
+    margin: 0 auto 20px;
+  }
+
+  .settings-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 600;
+    margin-bottom: 20px;
+  }
+
+  .input-group { margin-bottom: 16px; }
+
+  .input-group label {
+    display: block;
+    font-size: 13px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+
+  .input-group input {
+    width: 100%;
+    padding: 14px 16px;
+    background: var(--surface-2);
+    border: 1px solid var(--surface-3);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .input-group input:focus { border-color: var(--accent); }
+  .input-group input::placeholder { color: var(--text-dim); }
+
+  .input-hint { font-size: 12px; color: var(--text-dim); margin-top: 6px; line-height: 1.4; }
+
+  .settings-save {
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    color: #0a0a0a;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 15px;
+    font-weight: 700;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+
+  .clear-btn {
+    width: 100%;
+    padding: 14px;
+    background: transparent;
+    color: var(--danger);
+    border: 1px solid rgba(255,107,107,0.2);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 500;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    margin-top: 10px;
+  }
+
+  /* ── Canvas (hidden) ── */
+  #captureCanvas { display: none; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ── HEADER ── -->
+  <div class="header" id="mainHeader">
+    <div class="logo">Nutri<span>Scan</span></div>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="openSettings()" aria-label="Settings">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="3"/><path d="M10 1v3m0 12v3M1 10h3m12 0h3m-2.5-6.5L15 5m-10 10-1.5 1.5m13-1.5L15 15M3.5 3.5 5 5"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ── HOME SCREEN ── -->
+  <div class="screen active" id="homeScreen">
+    <div class="home-content">
+      <div class="daily-summary">
+        <div class="daily-label">Today's Intake</div>
+        <div class="daily-calories"><span id="totalCal">0</span> <span>kcal</span></div>
+        <div class="daily-subtitle" id="mealCount">No meals logged yet</div>
+        <div class="macro-row">
+          <div class="macro-pill protein"><div class="value" id="totalProtein">0g</div><div class="label">Protein</div></div>
+          <div class="macro-pill carbs"><div class="value" id="totalCarbs">0g</div><div class="label">Carbs</div></div>
+          <div class="macro-pill fat"><div class="value" id="totalFat">0g</div><div class="label">Fat</div></div>
+        </div>
+      </div>
+
+      <div class="section-title">Today's Meals</div>
+      <div class="meal-list" id="mealList">
+        <div class="empty-state">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3h18v18H3z"/><path d="M12 8v8m-4-4h8"/></svg>
+          <p>Tap the camera button below<br>to scan your first meal</p>
+        </div>
+      </div>
+    </div>
+
+    <button class="fab" onclick="startCamera()" aria-label="Scan food">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+    </button>
+  </div>
+
+  <!-- ── CAMERA SCREEN ── -->
+  <div class="screen camera-screen" id="cameraScreen">
+    <button class="camera-back" onclick="stopCamera()">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    </button>
+    <div class="camera-viewfinder">
+      <video id="videoEl" autoplay playsinline></video>
+      <div class="viewfinder-overlay">
+        <div class="scan-frame"></div>
+      </div>
+    </div>
+    <div class="camera-controls">
+      <button class="gallery-btn" onclick="document.getElementById('fileInput').click()">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+      </button>
+      <button class="shutter-btn" onclick="capturePhoto()"></button>
+      <div style="width:48px"></div>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" onchange="handleFileSelect(event)">
+  </div>
+
+  <!-- ── ANALYSIS SCREEN ── -->
+  <div class="screen analysis-screen" id="analysisScreen">
+    <div class="analysis-header">
+      <button class="analysis-back" onclick="goHome()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        Back
+      </button>
+    </div>
+    <img id="capturedImg" class="captured-img" alt="Captured food">
+    <div id="analysisContent"></div>
+  </div>
+
+</div>
+
+<!-- ── SETTINGS OVERLAY ── -->
+<div class="settings-overlay" id="settingsOverlay" onclick="closeSettingsOutside(event)">
+  <div class="settings-panel">
+    <div class="settings-handle"></div>
+    <div class="settings-title">Settings</div>
+    <div class="input-group">
+      <label>Anthropic API Key</label>
+      <input type="password" id="apiKeyInput" placeholder="sk-ant-api03-...">
+      <div class="input-hint">Your key is stored locally on your device only and is never sent anywhere except Anthropic's API.</div>
+    </div>
+    <div class="input-group">
+      <label>Daily Calorie Goal (optional)</label>
+      <input type="number" id="goalInput" placeholder="2000">
+    </div>
+    <button class="settings-save" onclick="saveSettings()">Save Settings</button>
+    <button class="clear-btn" onclick="clearHistory()">Clear Today's History</button>
+  </div>
+</div>
+
+<canvas id="captureCanvas"></canvas>
+
+<script>
+// ── State ──
+let meals = JSON.parse(localStorage.getItem('ns_meals') || '[]');
+let apiKey = localStorage.getItem('ns_api_key') || '';
+let goal = localStorage.getItem('ns_goal') || '';
+let stream = null;
+let currentImageBase64 = null;
+
+// Filter meals to today only
+function todayMeals() {
+  const today = new Date().toDateString();
+  return meals.filter(m => new Date(m.time).toDateString() === today);
+}
+
+// ── Render Home ──
+function renderHome() {
+  const tm = todayMeals();
+  let cal = 0, p = 0, c = 0, f = 0;
+  tm.forEach(m => {
+    cal += m.calories || 0;
+    p += m.protein || 0;
+    c += m.carbs || 0;
+    f += m.fat || 0;
+  });
+
+  document.getElementById('totalCal').textContent = cal;
+  document.getElementById('totalProtein').textContent = Math.round(p) + 'g';
+  document.getElementById('totalCarbs').textContent = Math.round(c) + 'g';
+  document.getElementById('totalFat').textContent = Math.round(f) + 'g';
+  document.getElementById('mealCount').textContent = tm.length === 0 ? 'No meals logged yet' : `${tm.length} meal${tm.length > 1 ? 's' : ''} logged`;
+
+  const list = document.getElementById('mealList');
+  if (tm.length === 0) {
+    list.innerHTML = `<div class="empty-state">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 3h18v18H3z"/><path d="M12 8v8m-4-4h8"/></svg>
+      <p>Tap the camera button below<br>to scan your first meal</p>
+    </div>`;
+    return;
+  }
+
+  list.innerHTML = tm.reverse().map(m => `
+    <div class="meal-card">
+      <img class="meal-thumb" src="${m.thumb}" alt="">
+      <div class="meal-info">
+        <div class="meal-name">${m.name}</div>
+        <div class="meal-meta">${new Date(m.time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}${m.portion ? ' · ' + m.portion : ''}</div>
+      </div>
+      <div class="meal-cal">${m.calories} kcal</div>
+    </div>
+  `).join('');
+}
+
+// ── Screen Navigation ──
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById('mainHeader').style.display = id === 'cameraScreen' ? 'none' : 'flex';
+  document.querySelector('.fab').style.display = id === 'homeScreen' ? 'flex' : 'none';
+}
+
+function goHome() {
+  stopCamera();
+  showScreen('homeScreen');
+  renderHome();
+}
+
+// ── Camera ──
+async function startCamera() {
+  if (!apiKey) {
+    openSettings();
+    return;
+  }
+  showScreen('cameraScreen');
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 960 } },
+      audio: false
+    });
+    document.getElementById('videoEl').srcObject = stream;
+  } catch(e) {
+    console.error('Camera error:', e);
+    // Fallback to file picker
+    document.getElementById('fileInput').click();
+    showScreen('homeScreen');
+  }
+}
+
+function stopCamera() {
+  if (stream) {
+    stream.getTracks().forEach(t => t.stop());
+    stream = null;
+  }
+  document.getElementById('videoEl').srcObject = null;
+}
+
+function capturePhoto() {
+  const video = document.getElementById('videoEl');
+  const canvas = document.getElementById('captureCanvas');
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+  currentImageBase64 = dataUrl.split(',')[1];
+  stopCamera();
+  showAnalysis(dataUrl);
+}
+
+function handleFileSelect(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (!apiKey) { openSettings(); return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    currentImageBase64 = reader.result.split(',')[1];
+    stopCamera();
+    showAnalysis(reader.result);
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+}
+
+// ── Analysis ──
+function showAnalysis(imgSrc) {
+  showScreen('analysisScreen');
+  document.getElementById('capturedImg').src = imgSrc;
+  document.getElementById('analysisContent').innerHTML = `
+    <div class="loading-container">
+      <div class="loading-ring"></div>
+      <div class="loading-text">Analyzing your food<span class="loading-dots"></span></div>
+    </div>`;
+  analyzeFood();
+}
+
+async function analyzeFood() {
+  const content = document.getElementById('analysisContent');
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1024,
+        messages: [{
+          role: 'user',
+          content: [
+            {
+              type: 'image',
+              source: { type: 'base64', media_type: 'image/jpeg', data: currentImageBase64 }
+            },
+            {
+              type: 'text',
+              text: `You are a nutrition expert. Analyze this food image and estimate the nutritional content.
+
+Respond ONLY with a valid JSON object (no markdown, no backticks, no extra text):
+{
+  "name": "Name of the dish/food",
+  "portion": "Estimated portion size",
+  "calories": <number>,
+  "protein": <grams as number>,
+  "carbs": <grams as number>,
+  "fat": <grams as number>,
+  "fiber": <grams as number>,
+  "sugar": <grams as number>,
+  "items": [
+    {"name": "item name", "calories": <number>}
+  ],
+  "notes": "Brief health note or tip"
+}
+
+If the image does not contain food, return:
+{"error": "No food detected in this image"}`
+            }
+          ]
+        }]
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error?.message || `API error ${res.status}`);
+    }
+
+    const data = await res.json();
+    const text = data.content.map(b => b.text || '').join('');
+    const clean = text.replace(/```json|```/g, '').trim();
+    const result = JSON.parse(clean);
+
+    if (result.error) {
+      content.innerHTML = `<div class="error-box">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>
+        <p>${result.error}</p>
+        <button class="retry-btn" onclick="goHome()">Go Back</button>
+      </div>`;
+      return;
+    }
+
+    renderResults(result);
+
+  } catch(e) {
+    console.error(e);
+    content.innerHTML = `<div class="error-box">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+      <p>${e.message || 'Something went wrong. Please try again.'}</p>
+      <button class="retry-btn" onclick="analyzeFood()">Retry</button>
+    </div>`;
+  }
+}
+
+function renderResults(r) {
+  const content = document.getElementById('analysisContent');
+  let itemsHTML = '';
+  if (r.items && r.items.length > 0) {
+    itemsHTML = `<div class="breakdown">
+      <div class="breakdown-title">Breakdown</div>
+      ${r.items.map(i => `<div class="breakdown-item"><span class="name">${i.name}</span><span class="cals">${i.calories} kcal</span></div>`).join('')}
+    </div>`;
+  }
+
+  content.innerHTML = `
+    <div class="results-container">
+      <div class="food-title">${r.name}</div>
+      <div class="food-portion">${r.portion || 'Standard portion'}</div>
+      <div class="calorie-display">
+        <div class="number">${r.calories}</div>
+        <div class="unit">calories</div>
+      </div>
+      <div class="macros-grid">
+        <div class="macro-card p"><div class="macro-val">${r.protein}g</div><div class="macro-label">Protein</div></div>
+        <div class="macro-card c"><div class="macro-val">${r.carbs}g</div><div class="macro-label">Carbs</div></div>
+        <div class="macro-card f"><div class="macro-val">${r.fat}g</div><div class="macro-label">Fat</div></div>
+      </div>
+      ${itemsHTML}
+      ${r.notes ? `<div style="background:var(--surface);border-radius:var(--radius-sm);padding:14px 16px;margin-bottom:20px;font-size:14px;color:var(--text-mid);line-height:1.5">💡 ${r.notes}</div>` : ''}
+      <button class="save-btn" onclick='saveMeal(${JSON.stringify(r).replace(/'/g, "\\'")})'>Save to Today's Log</button>
+      <div class="disclaimer">Estimates are approximate and based on visual analysis. Actual values may vary.</div>
+    </div>`;
+}
+
+function saveMeal(r) {
+  const canvas = document.createElement('canvas');
+  const img = document.getElementById('capturedImg');
+  canvas.width = 104; canvas.height = 104;
+  canvas.getContext('2d').drawImage(img, 0, 0, 104, 104);
+  const thumb = canvas.toDataURL('image/jpeg', 0.6);
+
+  meals.push({
+    name: r.name,
+    portion: r.portion,
+    calories: r.calories,
+    protein: r.protein,
+    carbs: r.carbs,
+    fat: r.fat,
+    thumb,
+    time: new Date().toISOString()
+  });
+
+  localStorage.setItem('ns_meals', JSON.stringify(meals));
+  goHome();
+}
+
+// ── Settings ──
+function openSettings() {
+  document.getElementById('apiKeyInput').value = apiKey;
+  document.getElementById('goalInput').value = goal;
+  document.getElementById('settingsOverlay').classList.add('open');
+}
+
+function closeSettingsOutside(e) {
+  if (e.target === document.getElementById('settingsOverlay'))
+    document.getElementById('settingsOverlay').classList.remove('open');
+}
+
+function saveSettings() {
+  apiKey = document.getElementById('apiKeyInput').value.trim();
+  goal = document.getElementById('goalInput').value.trim();
+  localStorage.setItem('ns_api_key', apiKey);
+  localStorage.setItem('ns_goal', goal);
+  document.getElementById('settingsOverlay').classList.remove('open');
+}
+
+function clearHistory() {
+  if (confirm('Clear all of today\'s meals?')) {
+    const today = new Date().toDateString();
+    meals = meals.filter(m => new Date(m.time).toDateString() !== today);
+    localStorage.setItem('ns_meals', JSON.stringify(meals));
+    document.getElementById('settingsOverlay').classList.remove('open');
+    renderHome();
+  }
+}
+
+// ── Init ──
+renderHome();
+</script>
+</body>
+</html>
